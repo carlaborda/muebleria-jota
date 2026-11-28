@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import { iniciarSesion } from '../servicios/api.js'
 
 const AuthContext = createContext(null);
@@ -49,10 +49,11 @@ export function AuthProvider({ children }) {
     return datos;
   }
 
-  function logout() {
+  // Estable entre renders: las páginas protegidas la usan como dependencia de useEffect
+  const logout = useCallback(() => {
     localStorage.removeItem('sesion');
     setSesion(null);
-  }
+  }, []);
 
  const valor = {
     usuario: sesion?.user ?? null,

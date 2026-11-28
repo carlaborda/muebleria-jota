@@ -1,5 +1,5 @@
 // En desarrollo se usa el proxy de Vite. En producción, VITE_API_URL apunta al backend.
-const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api`;
+const API_URL = `${import.meta.env.VITE_API_URL || ''}/api`;
 import { obtenerToken } from '../context/AuthContext.jsx';
 
 async function pedir(ruta, opciones = {}) {
@@ -82,7 +82,22 @@ export function iniciarSesion(credenciales) {
   return enviar('/usuarios/login', 'POST', credenciales);
 }
 
-// POST /api/usuarios/register 
+// POST /api/usuarios/register
 export function registrarUsuario(datosUsuario) {
   return enviar('/usuarios/register', 'POST', datosUsuario);
+}
+
+// GET /api/usuarios/perfil (requiere sesión)
+export function obtenerPerfil(signal) {
+  return pedir('/usuarios/perfil', { signal });
+}
+
+// POST /api/pedidos (requiere sesión). items: [{ producto: id, cantidad }]
+export function crearPedido(items) {
+  return enviar('/pedidos', 'POST', { items });
+}
+
+// GET /api/pedidos/mis-pedidos (requiere sesión)
+export function obtenerMisPedidos(signal) {
+  return pedir('/pedidos/mis-pedidos', { signal });
 }

@@ -55,6 +55,7 @@ Los archivos `.env` no se suben al repositorio. Cada carpeta tiene un
 | Variable      | Obligatoria | Descripción |
 |---------------|-------------|-------------|
 | `MONGO_URI`   | Sí          | Cadena de conexión a MongoDB. Sin ella la API no arranca. |
+| `JWT_SECRET`  | Sí          | Clave para firmar los tokens de sesión. Sin ella el login falla. |
 | `PORT`        | No          | Puerto de la API (por defecto `3000`). |
 | `CORS_ORIGIN` | En producción | Orígenes del front habilitados, separados por coma. |
 
@@ -92,13 +93,25 @@ existen, comparando por nombre, y no modifica ni borra los demás.
 
 ## API
 
-| Método | Ruta                 | Funcionalidad       | Éxito |
-|--------|----------------------|---------------------|-------|
-| GET    | `/api/productos`     | Listar productos    | `200` |
-| GET    | `/api/productos/:id` | Obtener un producto | `200` |
-| POST   | `/api/productos`     | Crear un producto   | `201` |
-| PUT    | `/api/productos/:id` | Actualizar producto | `200` |
-| DELETE | `/api/productos/:id` | Eliminar producto   | `200` |
+Acceso: **público**, **sesión** (header `Authorization: Bearer <token>` del login) o **admin** (sesión con rol `admin`).
+
+| Método | Ruta                          | Funcionalidad                  | Acceso  | Éxito |
+|--------|-------------------------------|--------------------------------|---------|-------|
+| GET    | `/api/productos`              | Listar productos               | público | `200` |
+| GET    | `/api/productos/:id`          | Obtener un producto            | público | `200` |
+| POST   | `/api/productos`              | Crear un producto              | admin   | `201` |
+| PUT    | `/api/productos/:id`          | Actualizar producto            | admin   | `200` |
+| DELETE | `/api/productos/:id`          | Eliminar producto              | admin   | `200` |
+| GET    | `/api/categorias`             | Listar categorías              | público | `200` |
+| POST   | `/api/categorias`             | Crear categoría                | admin   | `201` |
+| POST   | `/api/usuarios/register`      | Registrarse                    | público | `201` |
+| POST   | `/api/usuarios/login`         | Iniciar sesión (devuelve token)| público | `200` |
+| GET    | `/api/usuarios/perfil`        | Datos del usuario logueado     | sesión  | `200` |
+| POST   | `/api/pedidos`                | Crear pedido desde el carrito  | sesión  | `201` |
+| GET    | `/api/pedidos/mis-pedidos`    | Pedidos del usuario logueado   | sesión  | `200` |
+
+`POST /api/pedidos` recibe `{ "items": [{ "producto": "<id>", "cantidad": 2 }] }`. Nombre y
+precio se toman de la base, no del cuerpo.
 
 Campos de un producto:
 
@@ -116,6 +129,8 @@ Los errores responden `{ error }`:
 | Código | Caso |
 |--------|------|
 | `400`  | ID con formato inválido, JSON mal formado o datos inválidos (incluye `detalles` por campo). |
+| `401`  | Ruta con sesión o admin pedida sin token. |
+| `403`  | Token inválido o vencido, o usuario sin rol admin. |
 | `404`  | Producto o endpoint inexistente. |
 | `503`  | Base de datos no disponible. |
 | `500`  | Error interno. |
@@ -127,12 +142,16 @@ Los errores responden `{ error }`:
 | `/`                          | Inicio con productos destacados |
 | `/productos`                 | Catálogo con buscador |
 | `/productos/:id`             | Detalle, con acciones de editar y eliminar |
-| `/carrito`                   | Carrito, guardado en `localStorage` |
+| `/carrito`                   | Carrito, guardado en `localStorage`. "Finalizar compra" pide sesión |
 | `/contacto`                  | Formulario de contacto (Formspree) |
-| `/admin/crear-producto`      | Alta de producto |
-| `/admin/editar-producto/:id` | Edición de producto |
+| `/login` y `/register`       | Ingreso y registro |
+| `/perfil`                    | Datos de la cuenta (requiere sesión) |
+| `/mis-pedidos`               | Historial de pedidos (requiere sesión) |
+| `/admin/crear-producto`      | Alta de producto (requiere rol admin) |
+| `/admin/editar-producto/:id` | Edición de producto (requiere rol admin) |
 
-Las rutas de administración no tienen autenticación.
+Las rutas protegidas usan `ProtectedRoute`: sin sesión redirigen a `/login` y, después de
+ingresar, vuelven a la página pedida. Sin rol admin, las de administración redirigen al inicio.
 
 ## Despliegue
 
@@ -167,8 +186,12 @@ Todavía no hay despliegues publicados.
 ├── backend/
 │   ├── app.js                 # Express, conexión a MongoDB y manejo de errores
 │   ├── mi-logger.js           # middleware que loguea método y ruta
-│   ├── models/Product.js      # esquema y modelo de Mongoose
+│   ├── models/                # Product, Categoria, User y Pedido (Mongoose)
+│   ├── middleware/            # verifyToken (JWT) y verifyAdmin (rol)
 │   ├── routes/productos.js    # CRUD de /api/productos
+│   ├── routes/categorias.js   # /api/categorias
+│   ├── routes/usuarios.js     # registro, login y perfil
+│   ├── routes/pedidos.js      # crear pedido y mis pedidos
 │   ├── seed.js                # carga del catálogo inicial
 │   └── data/catalogo.js       # datos usados por el seed
 └── client/
@@ -179,8 +202,10 @@ Todavía no hay despliegues publicados.
         ├── servicios/api.js   # peticiones a la API
         ├── utils/formato.js   # formato de precios e imagen por defecto
         ├── styles/base.css    # variables, reset, botones y layout compartido
+        ├── context/           # AuthContext (sesión y token)
         ├── componentes/       # Navbar, Footer, ProductList, ProductCard,
-        │                      # ContactForm, Carrito, EstadoCarga
+        │                      # ContactForm, Carrito, EstadoCarga, ProtectedRoute
         └── pages/             # Inicio, Catalogo, ProductDetail, Contacto,
-                               # CrearProducto (alta y edición)
+                               # CrearProducto, Login, RegistroUsuario,
+                               # Perfil, MisPedidos
 ```

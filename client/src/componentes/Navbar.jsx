@@ -30,6 +30,9 @@ function Navbar({ cantidadCarrito }) {
           <Link to="/" className="navbar__enlace">Inicio</Link>
           <Link to="/contacto" className="navbar__enlace">Sobre Nosotros</Link>
           <Link to="/productos" className="navbar__enlace">Productos</Link>
+          {usuario && (
+            <Link to="/mis-pedidos" className="navbar__enlace">Mis pedidos</Link>
+          )}
           {usuario && usuario.rol === "admin" && (
             <Link to="/admin/crear-producto" className="navbar__enlace">Admin</Link>
           )}
@@ -50,9 +53,9 @@ function Navbar({ cantidadCarrito }) {
 
         {usuario ? (
           <div className="navbar__sesion">
-            <span className="navbar__usuario">
+            <Link to="/perfil" className="navbar__usuario" title="Ver mi perfil">
               Hola, {usuario.username}
-            </span>
+            </Link>
             <button
               type="button"
               className="navbar__carrito secundario"

@@ -119,8 +119,15 @@
 }
 
 .navbar__usuario {
-  white-space: nowrap; 
+  white-space: nowrap;
   font-size: 0.95rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Es un link a /perfil */
+.navbar__usuario:hover {
+  text-decoration: underline;
 }
 
 .navbar__sesion .secundario {

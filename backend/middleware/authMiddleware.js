@@ -11,7 +11,7 @@ const verifyToken = (req, res, next) => {
     jwt.verify(token, process.env.JWT_SECRET, (err, decodedPayload) => {
       if (err) {
         // Si el token no es válido (expirado, manipulado)
-        return res.status(403).json({ message: 'Token inválido o expirado' }); // 403 Forbidden
+        return res.status(403).json({ error: 'Token inválido o expirado' }); // 403 Forbidden
     }
  
       // 3. Si es válido, guardamos el payload (info del user) en el objeto 'req'
@@ -21,7 +21,7 @@ const verifyToken = (req, res, next) => {
     });
   } else {
     // Si no hay token, no hay acceso
-    res.status(401).json({ message: 'No estás autenticado' }); // 401 Unauthorized
+    res.status(401).json({ error: 'No estás autenticado' }); // 401 Unauthorized
   }
 };
  

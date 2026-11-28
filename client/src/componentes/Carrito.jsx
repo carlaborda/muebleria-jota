@@ -1,9 +1,44 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import EstadoCarga from "./EstadoCarga";
+import { useAuth } from "../context/AuthContext.jsx";
+import { crearPedido } from "../servicios/api";
 import { formatearPrecio, imagenDe } from "../utils/formato";
 import "./Carrito.css";
 
 function Carrito({ items, onCambiarCantidad, onQuitar, onVaciar, onSeguirComprando }) {
+  const { usuario, logout } = useAuth();
+  const navigate = useNavigate();
+  const [confirmando, setConfirmando] = useState(false);
+  const [errorCompra, setErrorCompra] = useState(null);
+
   const total = items.reduce((suma, item) => suma + item.producto.precio * item.cantidad, 0);
+
+  async function finalizarCompra() {
+    // Comprar requiere sesión: al login, y después vuelve al carrito
+    if (!usuario) {
+      navigate("/login", { state: { desde: "/carrito" } });
+      return;
+    }
+
+    setConfirmando(true);
+    setErrorCompra(null);
+    try {
+      const pedido = await crearPedido(
+        items.map(({ producto, cantidad }) => ({ producto: producto.id, cantidad }))
+      );
+      onVaciar();
+      navigate("/mis-pedidos", { state: { pedidoNuevo: pedido.id } });
+    } catch (err) {
+      if (err.status === 401 || err.status === 403) {
+        logout();
+        navigate("/login", { state: { desde: "/carrito" } });
+        return;
+      }
+      setErrorCompra(err.message);
+      setConfirmando(false);
+    }
+  }
 
   return (
     <div className="contenedor seccion">
@@ -44,7 +79,17 @@ function Carrito({ items, onCambiarCantidad, onQuitar, onVaciar, onSeguirCompran
               <span>Total</span>
               <strong>{formatearPrecio(total)}</strong>
             </div>
-            <button className="boton boton--principal boton--grande" onClick={onSeguirComprando}>
+            <button
+              className="boton boton--principal boton--grande"
+              onClick={finalizarCompra}
+              disabled={confirmando}
+            >
+              {confirmando ? "Confirmando..." : usuario ? "Finalizar compra" : "Ingresá para comprar"}
+            </button>
+            {errorCompra && (
+              <p className="carrito__error" role="alert">{errorCompra}</p>
+            )}
+            <button className="boton boton--secundario" onClick={onSeguirComprando}>
               Seguir comprando
             </button>
             <button className="boton boton--link" onClick={onVaciar}>
