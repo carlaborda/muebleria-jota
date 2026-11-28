@@ -410,3 +410,11 @@ Para Vercel o Netlify:
 
 `client/vercel.json` y `client/public/_redirects` mantienen activas las rutas de
 React Router al recargar la página.
+
+### URLs de producción
+
+- **Frontend (Vercel):** https://muebleria-jota-zeta.vercel.app
+- **Backend (Render):** https://muebleria-jota-api-5c7k.onrender.com/api/productos
+
+El backend usa el plan gratuito de Render: después de un rato sin uso, la primera
+petición puede demorar 50 segundos o más.
