@@ -85,6 +85,11 @@
   border-bottom: 1px solid var(--linea);
 }
 
+.carrito__error {
+  font-size: 0.9rem;
+  color: #7a3d31;
+}
+
 .carrito__total strong {
   font-size: 1.4rem;
   color: var(--siena);
