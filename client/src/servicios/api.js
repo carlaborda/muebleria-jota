@@ -29,6 +29,17 @@ async function pedir(ruta, opciones = {}) {
     throw new Error('No se pudo conectar con el servidor');
   }
 
+  // Si llega HTML (index.html) en vez de JSON, el pedido no llegó a la API:
+  // en desarrollo el backend no está corriendo; en producción falta VITE_API_URL.
+  const tipo = respuesta.headers.get('content-type') || '';
+  if (!tipo.includes('application/json')) {
+    throw new Error(
+      import.meta.env.DEV
+        ? 'No se pudo conectar con la API. ¿Está corriendo el backend (cd backend; npm run dev)?'
+        : 'No se pudo conectar con la API. Revisá la variable VITE_API_URL del deploy.'
+    );
+  }
+
   if (!respuesta.ok) {
     const cuerpo = await respuesta.json().catch(() => ({}));
     const mensajeBackend = cuerpo.error || cuerpo.mensaje || cuerpo.message;
