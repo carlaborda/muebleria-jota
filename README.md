@@ -162,7 +162,7 @@ frontend navegue con rutas como `/productos/:id`.
 | Método | Ruta | Protección | Descripción | Respuesta |
 |---|---|---|---|---|
 | `GET` | `/api/categorias` | Pública | Lista las categorías ordenadas alfabéticamente. | `200` |
-| `POST` | `/api/categorias` | Pública en la implementación actual | Crea una categoría. `nombre` es requerido y único. | `201`; `400`; `409` |
+| `POST` | `/api/categorias` | JWT + rol `admin` | Crea una categoría. `nombre` es requerido y único. | `201`; `400`; `401`; `403`; `409` |
 
 ### Usuarios
 
@@ -170,6 +170,7 @@ frontend navegue con rutas como `/productos/:id`.
 |---|---|---|---|---|
 | `POST` | `/api/usuarios/register` | Pública | Registra un usuario. Recibe `username`, `email` y `password`. | `201`; `400`; `500` |
 | `POST` | `/api/usuarios/login` | Pública | Valida credenciales y genera un JWT con duración de una hora. | `200`; `401`; `500` |
+| `GET` | `/api/usuarios/perfil` | JWT | Devuelve `{ usuario }` del usuario logueado, sin la contraseña. | `200`; `401`; `403`; `404` |
 
 El cuerpo de login es:
 
@@ -201,25 +202,24 @@ contraseñas se almacenan hasheadas con bcrypt y no se devuelven en el registro.
 
 | Método | Ruta | Protección | Descripción | Respuesta |
 |---|---|---|---|---|
-| `POST` | `/api/pedidos` | JWT | Recibe los items del carrito y crea una respuesta simulada. No persiste el pedido en MongoDB. | `201`; `400`; `401`; `403` |
+| `POST` | `/api/pedidos` | JWT | Crea y guarda en MongoDB un pedido del usuario logueado a partir del carrito. | `201`; `400`; `401`; `403` |
+| `GET` | `/api/pedidos/mis-pedidos` | JWT | Lista los pedidos del usuario logueado, del más nuevo al más viejo. | `200`; `401`; `403` |
 
 Ejemplo de cuerpo:
 
 ```json
 {
   "items": [
-    {
-      "id": "<id-producto>",
-      "nombre": "Silla de Roble",
-      "precio": 15000,
-      "cantidad": 2
-    }
+    { "producto": "<id-producto>", "cantidad": 2 }
   ]
 }
 ```
 
-La API calcula el total con `precio * cantidad`, identifica al usuario desde el
-JWT y devuelve un pedido con ID temporal.
+La API junta los productos repetidos, busca cada uno en la base y guarda nombre,
+precio e imagen del momento de la compra: el precio nunca se toma del cuerpo. Si
+algún producto no existe responde `400`. El pedido queda con estado `pendiente`
+(el modelo admite `pendiente`, `enviado`, `entregado` y `cancelado`) y se
+devuelve con su `id`. No descuenta stock.
 
 ### Encabezados protegidos
 
@@ -257,17 +257,24 @@ normaliza ambos campos en sus servicios de API.
 | `/` | Inicio | Público |
 | `/productos` | Catálogo y buscador | Público |
 | `/productos/:id` | Detalle del producto | Público |
-| `/carrito` | Carrito y simulación de compra | Público; compra requiere login |
+| `/carrito` | Carrito y finalizar compra | Público; compra requiere login |
 | `/contacto` | Información de contacto | Público |
 | `/login` | Inicio de sesión | Público |
 | `/register` | Registro | Público |
+| `/perfil` | Datos de la cuenta | JWT |
+| `/mis-pedidos` | Historial de pedidos | JWT |
 | `/admin/crear-producto` | Alta de producto | JWT y rol `admin` |
 | `/admin/editar-producto/:id` | Edición de producto | JWT y rol `admin` |
 | `*` | Estado de página no encontrada | Público |
 
 `ProtectedRoute` redirige usuarios no autenticados a `/login` y conserva la ruta
-original en el estado de navegación. Si el usuario está autenticado pero no es
-administrador, muestra un mensaje de acceso denegado.
+original en el estado de navegación, así después del login vuelve a esa página.
+Si el usuario está autenticado pero no es administrador, las rutas de
+administración redirigen al inicio.
+
+Perfil y Mis pedidos piden sus datos a la API con el token. Si el backend
+responde `401` o `403` (token vencido o inválido), cierran la sesión y redirigen
+a login.
 
 ### Sesión
 
@@ -333,28 +340,25 @@ Al finalizar la compra:
 
 1. si no hay sesión, se redirige a login;
 2. se confirma que haya al menos un producto;
-3. se envía `POST /api/pedidos` con el token;
-4. ante éxito se vacía el carrito y se muestra la referencia devuelta;
-5. ante error se conserva el carrito y se muestra el mensaje.
-
-La compra actual es una simulación: el backend no persiste ni valida contra stock
-los pedidos, aunque sí exige un usuario autenticado y un array de items no vacío.
+3. se envía `POST /api/pedidos` con el token, solo con id y cantidad de cada producto;
+4. ante éxito se vacía el carrito y se navega a `/mis-pedidos`, que resalta el pedido nuevo;
+5. ante error se conserva el carrito y se muestra el mensaje; si la sesión venció,
+   se cierra y se redirige a login.
 
 ### Comunicación con la API
 
 El frontend calcula la URL base como:
 
 ```text
-VITE_API_URL || http://localhost:3000
+`${VITE_API_URL || ''}/api`
 ```
 
-`servicios/api.js` centraliza productos y autenticación. Agrega el token de
-sesión, serializa cuerpos JSON y transforma errores HTTP en objetos `Error`
-con `status` y `detalles`.
+En desarrollo `VITE_API_URL` queda vacía y las llamadas a `/api` pasan por el
+proxy de Vite hacia `localhost:3000`, sin CORS.
 
-El carrito usa directamente `fetch` para `/pedidos`, y el registro usa
-directamente `/api/usuarios/register`; ambas rutas pasan por el proxy de Vite
-durante el desarrollo.
+`servicios/api.js` centraliza productos, autenticación, perfil y pedidos. Agrega
+el token de sesión, serializa cuerpos JSON y transforma errores HTTP en objetos
+`Error` con `status` y `detalles`.
 
 ## Pruebas del contrato
 

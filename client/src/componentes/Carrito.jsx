@@ -1,76 +1,51 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import EstadoCarga from "./EstadoCarga";
-import { useAuth } from "../context/AuthContext";
-import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext.jsx";
+import { useCart } from "../context/CartContext.jsx";
+import { crearPedido } from "../servicios/api";
 import { formatearPrecio, imagenDe } from "../utils/formato";
 import "./Carrito.css";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-
 function Carrito({ onSeguirComprando }) {
   const navigate = useNavigate();
-  const { usuario, token } = useAuth();
+  const { usuario, logout } = useAuth();
   const { carrito, vaciar, total, cambiarCantidad, quitar } = useCart();
 
-  const [enviando, setEnviando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [errorCompra, setErrorCompra] = useState(null);
-  const [confirmacion, setConfirmacion] = useState(null);
 
-  async function manejarFinalizarCompra() {
-    setErrorCompra(null);
-    setConfirmacion(null);
-
-    if (!usuario || !token) {
-      navigate("/login", { state: { from: "/carrito" } });
+  async function finalizarCompra() {
+    // Comprar requiere sesión: al login, y después vuelve al carrito
+    if (!usuario) {
+      navigate("/login", { state: { desde: "/carrito" } });
       return;
     }
-
     if (carrito.length === 0) return;
 
-    setEnviando(true);
+    setConfirmando(true);
+    setErrorCompra(null);
     try {
-      const res = await fetch(`${API}/pedidos`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          items: carrito.map(({ producto, cantidad }) => ({
-            id: producto.id,
-            nombre: producto.nombre,
-            precio: producto.precio,
-            cantidad,
-          })),
-        }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || data.message || "No se pudo procesar la compra.");
-      }
-
+      // Solo mandamos id y cantidad: el backend toma nombre y precio de la base
+      const pedido = await crearPedido(
+        carrito.map(({ producto, cantidad }) => ({ producto: producto.id, cantidad }))
+      );
       vaciar();
-      setConfirmacion(`Compra realizada con éxito (ref: ${data.pedido?.id || "ok"}).`);
+      navigate("/mis-pedidos", { state: { pedidoNuevo: pedido.id } });
     } catch (err) {
+      if (err.status === 401 || err.status === 403) {
+        logout();
+        navigate("/login", { state: { desde: "/carrito" } });
+        return;
+      }
       setErrorCompra(err.message);
-    } finally {
-      setEnviando(false);
+      setConfirmando(false);
     }
   }
 
   return (
     <div className="contenedor seccion">
       <h1 className="titulo-seccion">Tu carrito</h1>
-
-      {confirmacion && (
-        <div className="carrito__aviso" role="status">
-          {confirmacion}
-        </div>
-      )}
-
-      {errorCompra && <EstadoCarga tipo="error" mensaje={errorCompra} />}
 
       {carrito.length === 0 ? (
         <>
@@ -110,12 +85,15 @@ function Carrito({ onSeguirComprando }) {
             <button
               type="button"
               className="boton boton--principal boton--grande"
-              onClick={manejarFinalizarCompra}
-              disabled={enviando}
+              onClick={finalizarCompra}
+              disabled={confirmando}
             >
-              {enviando ? "Procesando..." : "Finalizar compra"}
+              {confirmando ? "Confirmando..." : usuario ? "Finalizar compra" : "Ingresá para comprar"}
             </button>
-            <button className="boton boton--link" onClick={onSeguirComprando}>
+            {errorCompra && (
+              <p className="carrito__error" role="alert">{errorCompra}</p>
+            )}
+            <button className="boton boton--secundario" onClick={onSeguirComprando}>
               Seguir comprando
             </button>
             <button className="boton boton--link" onClick={vaciar}>

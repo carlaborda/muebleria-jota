@@ -1,18 +1,23 @@
 // Pruebas del contrato de Categorías. Se corren con el servidor prendido:
 //   npm run dev   (en una terminal)
 //   npm test      (en otra)
+// Las rutas de escritura piden rol admin: pasá el token de un admin en TOKEN_ADMIN
+// (el que devuelve POST /api/usuarios/login).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 
 const API = process.env.API_URL || 'http://localhost:3000/api';
 const SECRET = process.env.JWT_SECRET || 'tu_secreto_dev';
+const TOKEN_ADMIN = process.env.TOKEN_ADMIN;
 const ID_QUE_NO_EXISTE = '6712f0a1c3e9a1b2c3d4e5f6';
 
-async function pedir(metodo, ruta, body) {
+async function pedir(metodo, ruta, body, { sinToken = false } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (TOKEN_ADMIN && !sinToken) headers.Authorization = `Bearer ${TOKEN_ADMIN}`;
   const respuesta = await fetch(API + ruta, {
     method: metodo,
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   const datos = await respuesta.json();
@@ -49,6 +54,11 @@ test('GET /categorias → 200 con una lista de categorías', async () => {
   assert.equal(status, 200);
   assert.ok(Array.isArray(datos) && datos.length > 0, 'tiene que haber categorías (¿corriste el seed?)');
   assert.ok(datos[0]._id && datos[0].nombre, 'cada categoría tiene _id y nombre');
+});
+
+test('POST /categorias sin token → 401', async () => {
+  const { status } = await pedir('POST', '/categorias', { nombre: 'Sin permiso' }, { sinToken: true });
+  assert.equal(status, 401);
 });
 
 test('POST /categorias → 201; repetida → 409; sin nombre → 400', async () => {
@@ -100,15 +110,16 @@ test('GET /productos/:id → el detalle también trae la categoría con nombre',
 });
 
 
-test('No admin no puede dar de alta productos en /admin/crear-producto → 403', async () => {
-  const { status, datos } = await pedirConToken('/admin/crear-producto', tokenUsuario);
+// /admin/crear-producto es la página del front; la API que usa es POST /api/productos
+test('No admin no puede dar de alta productos (POST /productos) → 403', async () => {
+  const { status, datos } = await pedirConToken('/productos', tokenUsuario);
 
   assert.equal(status, 403);
   assert.ok(datos.error || datos.message, 'debe devolver un mensaje de error');
 });
 
-test('Sin token no puede dar de alta productos en /admin/crear-producto → 401', async () => {
-  const { status } = await pedirConToken('/admin/crear-producto', null);
+test('Sin token no puede dar de alta productos (POST /productos) → 401', async () => {
+  const { status } = await pedirConToken('/productos', null);
 
   assert.equal(status, 401);
 });

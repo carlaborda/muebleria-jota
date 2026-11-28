@@ -1,0 +1,152 @@
+/* Estilos de las páginas de la cuenta: Mi perfil y Mis pedidos */
+
+.cuenta__tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+  max-width: 560px;
+  padding: 1.5rem;
+  background: var(--blanco);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.cuenta__datos {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+.cuenta__datos dt {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cuenta__datos dd {
+  margin: 0.15rem 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cuenta__aviso {
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1rem;
+  background: rgba(135, 169, 107, 0.15);
+  border: 1px solid rgba(95, 125, 74, 0.35);
+  border-radius: var(--radio-sm);
+  color: var(--bosque);
+  font-weight: 600;
+}
+
+.cuenta__accion {
+  margin-top: 1.5rem;
+}
+
+/* Lista de pedidos */
+
+.pedidos {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pedido {
+  padding: 1.25rem;
+  background: var(--blanco);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+}
+
+.pedido--nuevo {
+  border-color: var(--salvia);
+  box-shadow: var(--sombra);
+}
+
+.pedido__encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--linea);
+}
+
+.pedido__numero {
+  font-weight: 700;
+}
+
+.pedido__fecha {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.pedido__estado {
+  flex-shrink: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radio-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--marfil);
+  color: var(--madera);
+}
+
+.pedido__estado--enviado,
+.pedido__estado--entregado {
+  background: rgba(135, 169, 107, 0.2);
+  color: var(--bosque);
+}
+
+.pedido__estado--cancelado {
+  background: rgba(196, 122, 109, 0.18);
+  color: #7a3d31;
+}
+
+.pedido__items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+}
+
+.pedido__item {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pedido__item img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  background: var(--marfil);
+  border-radius: var(--radio-sm);
+  padding: 0.25rem;
+}
+
+.pedido__item-nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pedido__cantidad {
+  color: var(--texto-suave);
+  white-space: nowrap;
+}
+
+.pedido__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--linea);
+}
+
+.pedido__total strong {
+  font-size: 1.2rem;
+  color: var(--siena);
+}

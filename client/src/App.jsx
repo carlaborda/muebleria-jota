@@ -14,6 +14,8 @@ import RegistroUsuario from "./pages/RegistroUsuario";
 import Login from "./pages/Login";
 import ProtectedRoute from "./componentes/ProtectedRoute";
 import { useCart } from "./context/CartContext";
+import Perfil from "./pages/Perfil";
+import MisPedidos from "./pages/MisPedidos";
 
 function App() {
  
@@ -84,7 +86,9 @@ function App() {
 
           <Route path="/productos/:id" element={<ProductDetail onVolver={() => navigate("/productos")} onEliminado={manejarEliminado} />} />
 
-          {/* Rutas protegidas*/}
+          {/* Rutas protegidas: sin sesión redirigen a /login */}
+         <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />
+         <Route path="/mis-pedidos" element={<ProtectedRoute><MisPedidos /></ProtectedRoute>} />
          <Route path="/admin/crear-producto" element={<ProtectedRoute soloAdmin> <CrearProducto onGuardado={manejarGuardado} /> </ProtectedRoute>}/>
          <Route path="/admin/editar-producto/:id" element={<ProtectedRoute soloAdmin> <CrearProducto onGuardado={manejarGuardado} /> </ProtectedRoute>}/>
 

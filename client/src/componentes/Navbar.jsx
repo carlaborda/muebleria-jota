@@ -1,11 +1,22 @@
 import "./Navbar.css";
-import { Link } from "react-router-dom";
+import { startTransition } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
 
 function Navbar() {
   const { usuario, logout } = useAuth();
   const { cantidadTotal } = useCart();
+  const navigate = useNavigate();
+
+  function cerrarSesion() {
+    // React Router aplica la navegación como transición: si limpiamos la sesión aparte,
+    // ProtectedRoute alcanza a redirigir a /login. Juntos van directo al inicio.
+    startTransition(() => {
+      navigate("/", { replace: true });
+      logout();
+    });
+  }
 
   return (
     <header className="navbar">
@@ -21,6 +32,9 @@ function Navbar() {
           <Link to="/" className="navbar__enlace">Inicio</Link>
           <Link to="/contacto" className="navbar__enlace">Sobre Nosotros</Link>
           <Link to="/productos" className="navbar__enlace">Productos</Link>
+          {usuario && (
+            <Link to="/mis-pedidos" className="navbar__enlace">Mis pedidos</Link>
+          )}
           {usuario && usuario.rol === "admin" && (
             <Link to="/admin/crear-producto" className="navbar__enlace">Admin</Link>
           )}
@@ -41,21 +55,26 @@ function Navbar() {
 
         {usuario ? (
           <div className="navbar__sesion">
-            <span className="navbar__usuario">
+            <Link to="/perfil" className="navbar__usuario" title="Ver mi perfil">
               Hola, {usuario.username}
-            </span>
+            </Link>
             <button
               type="button"
               className="navbar__carrito secundario"
-              onClick={logout}
+              onClick={cerrarSesion}
             >
               Cerrar sesión
             </button>
           </div>
         ) : (
-          <Link to="/login" className="navbar__carrito">
-            Ingresar
-          </Link>
+          <div className="navbar__sesion">
+            <Link to="/login" className="navbar__enlace">
+              Login
+            </Link>
+            <Link to="/register" className="navbar__carrito secundario">
+              Registro
+            </Link>
+          </div>
         )}
       </div>
     </header>

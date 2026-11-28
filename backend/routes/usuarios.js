@@ -2,6 +2,7 @@ const express = require('express');
 const User = require('../models/User');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const verifyToken = require('../middleware/authMiddleware');
 
 
 const router = express.Router();
@@ -99,20 +100,15 @@ router.post('/login', async (req, res) => {
 });
  
 //RUTAS PROTEGIDAS
-// Ejemplo: obtener perfil del usuario autenticado
-/*router.get('/perfil', verifyToken, async (req, res) => {
-  try {
-    // verifyToken ya puso el payload decodificado en req.user
-    const usuario = await User.findById(req.user.id).select('-password');
-    if (!usuario) {
-      return res.status(404).json({ message: 'Usuario no encontrado' });
-    }
-
-    res.status(200).json({ usuario });
-  } catch (error) {
-    res.status(500).json({ message: 'Error interno del servidor' });
+// GET /api/usuarios/perfil → datos del usuario autenticado (sin la contraseña)
+router.get('/perfil', verifyToken, async (req, res) => {
+  // verifyToken ya puso el payload decodificado en req.user
+  const usuario = await User.findById(req.user.id).select('-password');
+  if (!usuario) {
+    return res.status(404).json({ error: 'Usuario no encontrado' });
   }
+
+  res.status(200).json({ usuario });
 });
-*/
  
 module.exports = router;
